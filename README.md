@@ -1,189 +1,254 @@
-## Documentación de Deploy: Railway, Render y Netlify
-1. Deploy de Base de Datos en Railway (PostgreSQL)
-1. Crear la base de datos
+## Introducción
 
-Entrar a https://railway.app
+Este documento explica paso a paso cómo desplegar un proyecto con:
 
-Crear una cuenta o iniciar sesión
+Base de datos en Railway
 
-Seleccionar "New Project"
+Servidor backend en Render
 
-Elegir "PostgreSQL"
+Aplicación frontend en Netlify
 
-2. Obtener la URL de conexión
+El objetivo es dejar una guía clara y replicable para cualquier persona que consulte el repositorio.
 
-Entrar al servicio PostgreSQL creado
+## Estructura del proyecto
 
-Ir a "Connect"
+La estructura típica del proyecto sería la siguiente:
 
-Copiar la variable "DATABASE_URL" con el siguiente formato:
+/frontend
+    package.json
+    src/
+    dist/ (se genera al hacer npm run build)
 
-postgresql://USER:PASSWORD@HOST:PORT/DATABASE
+/backend
+    package.json
+    src/
+    index.js (o main.js)
+    .env (no se sube)
+
+/database
+    scripts.sql (opcional)
+
+## Requisitos previos
+### 1. Tener Git instalado
+
+Verificar con:
+
+git --version
+
+### 2. Tener Node.js instalado
+
+Verificar:
+
+node -v
+npm -v
+
+### 3. Tener cuentas en:
+
+https://railway.app
+
+https://render.com
+
+https://netlify.com
+
+https://github.com
+
+## Deploy de la Base de Datos en Railway
+### 1. Crear un nuevo proyecto
+
+Ingresar a Railway: https://railway.app
+
+Clic en New Project
+
+Seleccionar Create a PostgreSQL Database (o MySQL si tu backend lo requiere)
+
+### 2. Obtener las credenciales
+
+Dentro del servicio creado entrar a la pestaña:
+
+→ Connect
 
 
-Esa será la variable que se usará en el backend.
+Ahí encontrarás:
 
-3. Crear tablas (opcional)
+DATABASE_URL
 
-Si se necesitan tablas iniciales:
+PGHOST
 
-Entrar al servicio PostgreSQL
+PGUSER
 
-Ir a "Query"
+PGPASSWORD
 
-Ejecutar el SQL necesario:
+PGDATABASE
+
+PGPORT
+
+Guarda estos datos, los necesitarás en el backend.
+
+### 3. Ejecutar scripts opcionales
+
+En caso de tener un archivo SQL:
+
+Abrir Railway → PostgreSQL → Data
+
+Clic en Query
+
+Pegar tu script SQL
+
+Ejecutar
+
+## Deploy del Backend en Render
+### 1. Subir backend a GitHub
+
+En la raíz del backend:
+
+git init
+git add .
+git commit -m "Backend listo para deploy"
+git branch -M main
+git remote add origin https://github.com/usuario/backend.git
+git push -u origin main
+
+### 2. Crear el servicio en Render
+
+Ingresar a: https://render.com
+
+Clic en New
+
+Seleccionar Web Service
+
+Elegir tu repositorio del backend
+
+### 3. Configurar el servicio
+#### Runtime
+Node
+
+#### Build Command
+npm install
+
+#### Start Command
+npm start
+
+
+(asegúrate de tener un script "start" en package.json)
+
+### 4. Agregar variables de entorno
+
+Ir a Environment → Add Environment Variable y agregar:
+
+DATABASE_URL=postgresql://...
+PORT=10000 (o el que uses)
+JWT_SECRET=loquesea
+
+
+Render automáticamente asignará un puerto, tu backend debe usar:
+
+const PORT = process.env.PORT || 3000;
+
+### 5. Hacer deploy
+
+Render construirá e iniciará el backend.
+Te dará una URL pública similar a:
+
+https://tu-backend.onrender.com
+
+## Deploy del Frontend en Netlify
+### 1. Subir frontend a GitHub
+
+En la carpeta /frontend:
+
+git init
+git add .
+git commit -m "Frontend listo para deploy"
+git branch -M main
+git remote add origin https://github.com/usuario/frontend.git
+git push -u origin main
+
+### 2. Deploy en Netlify
+
+Ingresar a https://app.netlify.com
+
+Clic en Add new site
+
+Seleccionar Import from Git
+
+Elegir GitHub
+
+Elegir tu repositorio del frontend
+
+### 3. Configurar el build
+#### Build command
+npm run build
+
+#### Publish directory
+dist
+
+### 4. Variables de entorno del frontend
+
+Ir a Site settings → Environment variables:
 
 Ejemplo:
 
-CREATE TABLE users (
-  id SERIAL PRIMARY KEY,
-  name TEXT,
-  email TEXT UNIQUE,
-  created_at TIMESTAMP DEFAULT now()
-);
+VITE_API_URL=https://tu-backend.onrender.com
 
-2. Deploy del Backend en Render
-1. Requisitos del backend
+### 5. Deploy final
 
-El proyecto debe:
+Netlify compilará y entregará el frontend con una URL como:
 
-Usar la variable de entorno DATABASE_URL para conectarse a PostgreSQL.
+https://tusitio.netlify.app
 
-Usar la variable de entorno PORT que Render asigna automáticamente.
+## Variables de entorno
+Backend (Render)
+DATABASE_URL=postgresql://....
+PORT=10000
+JWT_SECRET=tu_clave_secreta
 
-Estar subido a un repositorio en GitHub.
+Frontend (Netlify)
+VITE_API_URL=https://backend.onrender.com
 
-Ejemplo en Node.js:
+## Comandos útiles
+### Backend
+npm install
+npm run dev
+npm start
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log("Servidor funcionando"));
-
-
-Ejemplo de conexión:
-
-const { Pool } = require("pg");
-const pool = new Pool({
-    connectionString: process.env.DATABASE_URL,
-    ssl: { rejectUnauthorized: false }
-});
-
-2. Subir el backend a GitHub
-
-Dentro del proyecto:
-
-git init
-git add .
-git commit -m "deploy backend"
-git branch -M main
-git remote add origin https://github.com/USUARIO/NOMBRE_REPO.git
-git push -u origin main
-
-3. Crear proyecto en Render
-
-Entrar a https://render.com
-
-Seleccionar "New Web Service"
-
-Conectar el repositorio de GitHub del backend
-
-Configurar los siguientes campos:
-
-Branch: main
-
-Build Command: depende del proyecto (ej. npm install, pip install -r requirements.txt)
-
-Start Command: depende del proyecto (ej. npm start, gunicorn app:app)
-
-4. Configurar variables de entorno
-
-En Render → Environment → Add Environment Variable:
-
-DATABASE_URL = <URL de Railway>
-
-
-Agregar también cualquier otra variable usada por el backend.
-
-5. Realizar el deploy
-
-Presionar "Deploy Web Service" y esperar que Render compile y lance el servidor.
-
-6. Obtener la URL pública del backend
-
-Render mostrará una URL como:
-
-https://nombre-backend.onrender.com
-
-
-Esta será usada por el frontend.
-
-3. Deploy del Frontend en Netlify
-1. Preparar el frontend para producción
-
-Asegurarse de que la URL del backend se use mediante variables de entorno.
-
-Ejemplo en Vite:
-
-const API_URL = import.meta.env.VITE_API_URL;
-
-
-Comando de build:
-
+### Frontend
+npm install
+npm run dev
 npm run build
 
-
-Esto genera una carpeta llamada "dist".
-
-2. Subir el frontend a GitHub
-
-Desde el proyecto:
-
-git init
+### Git
+git status
 git add .
-git commit -m "deploy frontend"
+git commit -m "mensaje"
+git push
+
+## Solución de errores comunes
+### Error: “src refspec main does not match any”
+
+Tu branch se llama master. Cámbialo con:
+
 git branch -M main
-git remote add origin https://github.com/USUARIO/FRONTEND_REPO.git
-git push -u origin main
 
-3. Crear sitio en Netlify
+### Error: 403 al hacer push
 
-Entrar a https://app.netlify.com
+Tienes remoto incorrecto.
+Reemplázalo con:
 
-Seleccionar "Add new site"
+git remote remove origin
+git remote add origin https://github.com/usuario/repositorio.git
 
-Seleccionar "Import from Git"
+### Render: “Port not specified”
 
-Elegir el repositorio del frontend
+El backend no está usando el puerto asignado.
+En tu código usa:
 
-Configurar:
+const PORT = process.env.PORT || 3000;
+app.listen(PORT)
 
-Build command: npm run build
+### Netlify: “Command npm run build failed”
 
-Publish directory: dist
+Faltan dependencias o tu configuración de Vite no encuentra variables.
 
-4. Variables de entorno del frontend
+### Railway: “Connection refused”
 
-En Netlify → Site Settings → Environment variables:
-
-Agregar:
-
-VITE_API_URL = https://nombre-backend.onrender.com
-
-5. Deploy final
-
-Netlify realizará el build y publicará tu sitio en una URL como:
-
-https://nombre-frontend.netlify.app
-
-4. Resumen Final
-
-Se crea la base de datos en Railway y se obtiene la DATABASE_URL.
-
-Se configura el backend para usar DATABASE_URL y PORT.
-
-Se sube el backend a Render y se configura con la DATABASE_URL.
-
-Render genera la URL pública del backend.
-
-Se sube el frontend a Netlify y se agrega la variable VITE_API_URL apuntando al backend de Render.
-
-Netlify genera el sitio público final.
+Falta agregar tu DATABASE_URL en Render.
