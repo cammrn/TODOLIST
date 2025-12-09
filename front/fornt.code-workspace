@@ -1,0 +1,13 @@
+{
+	"folders": [
+		{
+			"name": "fornt",
+			"path": "."
+		},
+		{
+			"name": "frontend",
+			"path": "../todo-lits-main/todo-lits-main/frontend"
+		}
+	],
+	"settings": {}
+}
